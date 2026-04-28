@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cheer or Boo Soundboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f0f1a;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      margin-bottom: 0.4rem;
+      letter-spacing: 0.03em;
+      text-align: center;
+    }
+
+    .subtitle {
+      color: #aaa;
+      margin-bottom: 2.5rem;
+      font-size: 1rem;
+      text-align: center;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 2.5rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      font-size: 3.5rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      transition: transform 0.1s, box-shadow 0.1s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn span.label {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .btn:active { transform: scale(0.93); }
+
+    .btn-cheer {
+      background: radial-gradient(circle at 40% 35%, #ffe066, #f59e0b);
+      color: #7c4a00;
+      box-shadow: 0 0 40px 8px rgba(245, 158, 11, 0.45);
+    }
+    .btn-cheer:hover {
+      box-shadow: 0 0 60px 16px rgba(245, 158, 11, 0.65);
+    }
+
+    .btn-boo {
+      background: radial-gradient(circle at 40% 35%, #ff6b6b, #dc2626);
+      color: #fff;
+      box-shadow: 0 0 40px 8px rgba(220, 38, 38, 0.45);
+    }
+    .btn-boo:hover {
+      box-shadow: 0 0 60px 16px rgba(220, 38, 38, 0.65);
+    }
+
+    /* ripple */
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      width: 100%;
+      height: 100%;
+      top: 0; left: 0;
+      animation: ripple-out 0.6s ease-out forwards;
+      pointer-events: none;
+    }
+    .btn-cheer .ripple { background: rgba(255, 224, 102, 0.4); }
+    .btn-boo   .ripple { background: rgba(255, 107, 107, 0.4); }
+
+    @keyframes ripple-out {
+      0%   { transform: scale(1); opacity: 1; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+
+    /* particles */
+    .particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      animation: float-up 1.2s ease-out forwards;
+      font-size: 1.4rem;
+      line-height: 1;
+    }
+
+    @keyframes float-up {
+      0%   { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+      100% { opacity: 0; transform: translateY(-260px) scale(0.4) rotate(360deg); }
+    }
+
+    /* crowd meter */
+    .meter-wrap {
+      margin-top: 3rem;
+      width: min(480px, 90vw);
+      text-align: center;
+    }
+
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: #aaa;
+      margin-bottom: 0.5rem;
+    }
+
+    .meter-bar {
+      height: 18px;
+      border-radius: 9px;
+      background: #1e1e30;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .meter-cheer {
+      background: linear-gradient(90deg, #f59e0b, #ffe066);
+      transition: width 0.4s cubic-bezier(.4,0,.2,1);
+      height: 100%;
+    }
+
+    .meter-boo {
+      background: linear-gradient(90deg, #dc2626, #ff6b6b);
+      transition: width 0.4s cubic-bezier(.4,0,.2,1);
+      height: 100%;
+    }
+
+    .score {
+      margin-top: 0.6rem;
+      font-size: 0.9rem;
+      color: #888;
+    }
+    .score span { color: #ccc; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <div class="particles" id="particles"></div>
+
+  <h1>👏 Crowd Reaction 👎</h1>
+  <p class="subtitle">Press a button — let them know!</p>
+
+  <div class="buttons">
+    <button class="btn btn-cheer" id="cheerBtn" onclick="trigger('cheer')">
+      🎉
+      <span class="label">Cheer</span>
+    </button>
+    <button class="btn btn-boo" id="booBtn" onclick="trigger('boo')">
+      👎
+      <span class="label">Boo</span>
+    </button>
+  </div>
+
+  <div class="meter-wrap">
+    <div class="meter-labels">
+      <span>😄 Cheers: <strong id="cheerCount">0</strong></span>
+      <span>😤 Boos: <strong id="booCount">0</strong></span>
+    </div>
+    <div class="meter-bar">
+      <div class="meter-cheer" id="meterCheer" style="width:50%"></div>
+      <div class="meter-boo"   id="meterBoo"   style="width:50%"></div>
+    </div>
+    <p class="score" id="verdict">Cast the first vote!</p>
+  </div>
+
+<script>
+  // ── Audio engine (Web Audio API — no files needed) ──────────────────────────
+  const ctx = () => {
+    if (!window._ac) window._ac = new (window.AudioContext || window.webkitAudioContext)();
+    return window._ac;
+  };
+
+  function playCheer() {
+    const ac = ctx();
+    const now = ac.currentTime;
+
+    // crowd-noise style: multiple detuned oscillators with noise
+    for (let i = 0; i < 12; i++) {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      const freq = 200 + Math.random() * 800;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.linearRampToValueAtTime(freq * (1 + Math.random() * 0.6), now + 0.8);
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.04 + Math.random() * 0.03, now + 0.05 + Math.random() * 0.1);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2 + Math.random() * 0.4);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now + Math.random() * 0.05);
+      osc.stop(now + 1.8);
+    }
+
+    // clapping rhythm bursts
+    for (let c = 0; c < 5; c++) {
+      const buf = ac.createBuffer(1, ac.sampleRate * 0.05, ac.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let s = 0; s < data.length; s++) data[s] = (Math.random() * 2 - 1) * Math.max(0, 1 - s / data.length);
+      const src = ac.createBufferSource();
+      src.buffer = buf;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.35, now + c * 0.22);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + c * 0.22 + 0.18);
+      src.connect(g);
+      g.connect(ac.destination);
+      src.start(now + c * 0.22);
+    }
+
+    // ascending "yay" tone
+    const yay = ac.createOscillator();
+    const yayGain = ac.createGain();
+    yay.type = 'triangle';
+    yay.frequency.setValueAtTime(300, now);
+    yay.frequency.linearRampToValueAtTime(600, now + 0.5);
+    yay.frequency.linearRampToValueAtTime(500, now + 0.9);
+    yayGain.gain.setValueAtTime(0, now);
+    yayGain.gain.linearRampToValueAtTime(0.18, now + 0.05);
+    yayGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.0);
+    yay.connect(yayGain);
+    yayGain.connect(ac.destination);
+    yay.start(now);
+    yay.stop(now + 1.1);
+  }
+
+  function playBoo() {
+    const ac = ctx();
+    const now = ac.currentTime;
+
+    // low rumble crowd
+    for (let i = 0; i < 10; i++) {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      const freq = 80 + Math.random() * 150;
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.linearRampToValueAtTime(freq * (0.7 + Math.random() * 0.2), now + 1.2);
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.04 + Math.random() * 0.03, now + 0.1);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.4 + Math.random() * 0.4);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + 2);
+    }
+
+    // descending "boo" tone
+    const boo = ac.createOscillator();
+    const booGain = ac.createGain();
+    boo.type = 'sawtooth';
+    boo.frequency.setValueAtTime(320, now);
+    boo.frequency.exponentialRampToValueAtTime(140, now + 1.0);
+    booGain.gain.setValueAtTime(0, now);
+    booGain.gain.linearRampToValueAtTime(0.22, now + 0.08);
+    booGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.3);
+    boo.connect(booGain);
+    booGain.connect(ac.destination);
+    boo.start(now);
+    boo.stop(now + 1.4);
+
+    // thumbs-down thud
+    const buf = ctx().createBuffer(1, ac.sampleRate * 0.15, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let s = 0; s < data.length; s++) data[s] = (Math.random() * 2 - 1) * Math.pow(Math.max(0, 1 - s / data.length), 2);
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const thudGain = ac.createGain();
+    thudGain.gain.setValueAtTime(0.5, now);
+    thudGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+    src.connect(thudGain);
+    thudGain.connect(ac.destination);
+    src.start(now);
+  }
+
+  // ── Particles ───────────────────────────────────────────────────────────────
+  const CHEER_PARTICLES = ['🎉','⭐','✨','🌟','💛','🏆','👏','🥳'];
+  const BOO_PARTICLES   = ['👎','💢','😤','🚫','❌','💀','😡','🪣'];
+
+  function spawnParticles(type, x, y) {
+    const container = document.getElementById('particles');
+    const pool = type === 'cheer' ? CHEER_PARTICLES : BOO_PARTICLES;
+    const count = 10 + Math.floor(Math.random() * 6);
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('div');
+      el.className = 'particle';
+      el.textContent = pool[Math.floor(Math.random() * pool.length)];
+      const spread = 120;
+      el.style.left = (x + (Math.random() - 0.5) * spread) + 'px';
+      el.style.top  = (y + (Math.random() - 0.5) * spread * 0.5) + 'px';
+      el.style.animationDelay = (Math.random() * 0.2) + 's';
+      el.style.animationDuration = (0.9 + Math.random() * 0.6) + 's';
+      container.appendChild(el);
+      el.addEventListener('animationend', () => el.remove());
+    }
+  }
+
+  function addRipple(btn) {
+    const r = document.createElement('div');
+    r.className = 'ripple';
+    btn.appendChild(r);
+    r.addEventListener('animationend', () => r.remove());
+  }
+
+  // ── Score ────────────────────────────────────────────────────────────────────
+  let cheers = 0, boos = 0;
+
+  function updateMeter() {
+    const total = cheers + boos || 1;
+    const cp = (cheers / total) * 100;
+    const bp = (boos  / total) * 100;
+    document.getElementById('meterCheer').style.width = cp + '%';
+    document.getElementById('meterBoo').style.width   = bp + '%';
+    document.getElementById('cheerCount').textContent = cheers;
+    document.getElementById('booCount').textContent   = boos;
+
+    const v = document.getElementById('verdict');
+    if (cheers === 0 && boos === 0) {
+      v.textContent = 'Cast the first vote!';
+    } else if (cheers > boos * 2) {
+      v.innerHTML = '<span>Crowd loves it! 🎊</span>';
+    } else if (boos > cheers * 2) {
+      v.innerHTML = '<span>They\'re not impressed 😬</span>';
+    } else if (cheers > boos) {
+      v.innerHTML = '<span>Mostly positive 👍</span>';
+    } else if (boos > cheers) {
+      v.innerHTML = '<span>Mostly negative 👎</span>';
+    } else {
+      v.innerHTML = '<span>It\'s a tie! 🤷</span>';
+    }
+  }
+
+  // ── Main trigger ─────────────────────────────────────────────────────────────
+  function trigger(type) {
+    const btn = document.getElementById(type === 'cheer' ? 'cheerBtn' : 'booBtn');
+    const rect = btn.getBoundingClientRect();
+    const cx = rect.left + rect.width  / 2;
+    const cy = rect.top  + rect.height / 2;
+
+    addRipple(btn);
+    spawnParticles(type, cx, cy);
+
+    if (type === 'cheer') { playCheer(); cheers++; }
+    else                  { playBoo();   boos++;   }
+
+    updateMeter();
+  }
+
+  // keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowUp'   || e.key === 'c' || e.key === 'C') trigger('cheer');
+    if (e.key === 'ArrowDown' || e.key === 'b' || e.key === 'B') trigger('boo');
+  });
+</script>
+</body>
+</html>
